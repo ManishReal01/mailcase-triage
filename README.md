@@ -1,36 +1,40 @@
-# PhishLens
+# Mailcase Triage
 
-**A local-only first pass for suspicious email.** Point it at an exported .eml file and it explains which signals deserve a closer look. No browser, mailbox connection, third-party dependencies or API keys.
+**A local email-evidence workbench.** Review exported .eml files or raw headers and get an explainable triage note. It does not connect to a mailbox, open links, render message HTML, or upload messages or attachments.
 
-![Two fictional messages compared using captured PhishLens output](docs/demo.png)
+![Recorded output comparing two fictional messages](mailcase-demo.png)
 
-## Quick start
+## Run it
 
-Python 3.10 or newer. Run from the repository directory:
+Python 3.10 or newer. No third-party Python packages are required for the CLI.
 
 ~~~sh
-python3 phishlens.py fixtures/needs-review.eml
-python3 phishlens.py fixtures/plain.eml --json
-python3 -m unittest -v
+python3 mailcase.py fixtures/needs-review.eml
+python3 mailcase.py fixtures/plain.eml --json
+python3 mailcase.py fixtures/needs-review.eml --headers-only
+python3 mailcase.py fixtures/needs-review.eml --brand "Training team=example.test"
+python3 -m unittest -v test_mailcase
 ~~~
 
-The review fixture flags different From/Reply-To hosts, different visible-link and destination hosts, and an attachment extension associated with active content. The ordinary fixture returns “No tested indicators found.” Both are fictional and use reserved names. See [actual output](docs/review-demo.txt) and the [triage case note](docs/triage-case.md).
+Optional local desktop interface with Tk installed: `python3 mailcase_gui.py`. Choose a file or paste headers. Enter optional brand criteria as `Brand name=example.test`. The GUI does not require a server and does not open links.
 
-## What it checks
+## Evidence features
 
-- **Headers:** compare exact normalized From and Reply-To hosts; flag missing or ambiguous fields. Treat Authentication-Results in an exported message as unverified without a trusted receiving mail system.
-- **Links:** compare URL-like anchor labels to actual HTTP(S) destinations, and flag embedded user information, literal IPs, and encoded internationalized hosts. Output shows defanged hosts only, never full URLs.
-- **Attachments:** count attachments and flag extension metadata associated with active content. Do not open, decode or execute attachment content, or inspect attached messages.
-- **Bounded parsing:** 2 MiB file ceiling, bounded MIME traversal, decoded text and link counts. Warnings mark partial or malformed analysis.
+- **Headers:** Exact normalized From/Reply-To hosts, counts of selected header fields, and optional unverified relay IPs from Received. Raw headers do not prove authentication. Header-only mode does not inspect body content or attachments.
+- **Links:** Compare URL-like labels with their actual HTTP(S) hosts. Report only defanged hosts, never bodies, subjects, URL paths, queries, or address local-parts.
+- **Attachments:** Report MIME type, extension, decoded byte count and SHA-256 for eligible parts within the capped input. Flag potentially misleading double extensions and active-content extensions, without printing filenames. Never execute, save, export, or open attachments in external applications.
+- **ZIP metadata only:** Count encrypted, nested and potentially active members using the central directory. Never read member contents, recurse into nested archives, decrypt, or extract.
+- **Optional brand hints:** Supply a display-name phrase and expected domain; mismatches are context, not a verdict.
+- **Optional manual lookups:** `--lookup-links` prints fixed-provider VirusTotal URLs from eligible SHA-256 hashes and public Received IPs. It never opens a URL or sends a request. Following a lookup shares the indicator with that provider; review rules before you do it. Documentation and private IPs are not linked.
 
-## Safety and limitations
+## Limits and privacy
 
-Run on a local copy, preferably in your normal analyst sandbox. The tool does not open links, resolve DNS, check reputation, expand shorteners, render supplied HTML, or verify SPF/DKIM/DMARC. It does not print message bodies, subjects, address local-parts, filenames or link paths. A hostname can itself be sensitive, so review output before sharing it. Do not commit real messages or private indicators.
+Inputs are capped at 2 MiB, MIME parsing and output are bounded, and the ZIP listing inspects up to 100 entries per analyzed attachment. An attached email is not recursively inspected. Hashes and hosts can be sensitive; keep real artifacts and reports out of public repositories. Treat any attachment and any claimed relay or authentication result as untrusted.
 
-Different exact hosts can be legitimate. Display names, QR codes, image-only messages, scripts, and attachment payloads are out of scope. This is triage support, not a phishing verdict; an absence of tested signals does not establish safety. Exit code 2 means an unreadable or unsupported input; 0 means a report was generated, not that a message is safe.
+Different exact hostnames can be legitimate. Quoted or unusual MIME, unusual encodings, images, QR codes, archives other than ZIP, external reputation, and provider-verified SPF/DKIM/DMARC are not established by this analysis. “No tested indicators found” is not a safe label. Exit code 0 means a report was produced; 2 means the input was unreadable or unsupported.
 
-## How this demonstrates analyst work
+The public fixtures are fictional. The demo image is rendered from the actual CLI results. See [case note](docs/triage-case.md) for the analyst decision and [test output](mailcase-tests.txt) for reproducibility.
 
-Inspect the reported evidence, write a narrow disposition, and state what the result cannot establish. The [case note](docs/triage-case.md) models that handoff. This is a portfolio project, not production email security infrastructure.
+Feature inspiration: [the separately maintained PhishLens project](https://github.com/phishlens/phishlens.github.io). This Python implementation, documentation, fixtures and visual demo are independent; no code or assets were copied. The GitHub repository was renamed from the earlier working title to avoid confusion.
 
-References: [Python email parser](https://docs.python.org/3/library/email.parser.html), [URL parsing security](https://docs.python.org/3/library/urllib.parse.html#url-parsing-security), [RFC 8601 trust boundary](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2), [RFC 2606 reserved names](https://www.rfc-editor.org/rfc/rfc2606).
+References: [RFC 8601](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2), [Python email parser](https://docs.python.org/3/library/email.parser.html), [Python ZIP documentation](https://docs.python.org/3/library/zipfile.html), [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606).
