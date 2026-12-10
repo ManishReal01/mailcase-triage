@@ -1,0 +1,19 @@
+From: Training team <demo@example.test>
+Reply-To: Sample reply <reply@reply.invalid>
+To: Analyst <analyst@example.test>
+Subject: Fictional analyst training fixture
+Authentication-Results: fictional-gateway.invalid; dmarc=pass header.from=example.test
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="training-v1"
+
+--training-v1
+Content-Type: text/html; charset=utf-8
+
+<p>This is a fictional fixture for local triage. No links work.</p>
+<a href="https://example.invalid/course">https://example.test/course</a>
+--training-v1
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="placeholder.js"
+
+THIS IS NOT EXECUTABLE CONTENT. It is a synthetic metadata test.
+--training-v1--
