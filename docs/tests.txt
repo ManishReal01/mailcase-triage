@@ -1,0 +1,20 @@
+test_ambiguous_urls_are_rejected (test_phishlens.PhishLensTests.test_ambiguous_urls_are_rejected) ... ok
+test_cli_contract (test_phishlens.PhishLensTests.test_cli_contract) ... ok
+test_duplicate_from_is_not_trusted (test_phishlens.PhishLensTests.test_duplicate_from_is_not_trusted) ... ok
+test_exact_host_and_normalization (test_phishlens.PhishLensTests.test_exact_host_and_normalization) ... ok
+test_forged_auth_does_not_clear_signal (test_phishlens.PhishLensTests.test_forged_auth_does_not_clear_signal) ... ok
+test_generic_label_not_compared (test_phishlens.PhishLensTests.test_generic_label_not_compared) ... ok
+test_idn_and_ipv6 (test_phishlens.PhishLensTests.test_idn_and_ipv6) ... ok
+test_malformed_multipart_has_warning (test_phishlens.PhishLensTests.test_malformed_multipart_has_warning) ... ok
+test_metadata_privacy (test_phishlens.PhishLensTests.test_metadata_privacy) ... ok
+test_nested_message_and_filename_are_not_disclosed (test_phishlens.PhishLensTests.test_nested_message_and_filename_are_not_disclosed) ... ok
+test_no_network (test_phishlens.PhishLensTests.test_no_network) ... ok
+test_plain (test_phishlens.PhishLensTests.test_plain) ... ok
+test_remote_tag_and_script_ignored (test_phishlens.PhishLensTests.test_remote_tag_and_script_ignored) ... ok
+test_review_fixture (test_phishlens.PhishLensTests.test_review_fixture) ... ok
+test_size_and_link_bounds (test_phishlens.PhishLensTests.test_size_and_link_bounds) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.028s
+
+OK

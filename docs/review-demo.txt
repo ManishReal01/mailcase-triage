@@ -1,0 +1,9 @@
+PHISHLENS | Review suggested
+Local heuristics only. This is not a phishing verdict.
+From host: example[.]test | Reply-To host: reply[.]invalid
+HTTP(S) links inspected: 1 | Attachments (metadata only): 1
+Authentication: Header present. Claims are untrusted without a known receiving mail system.
+- reply_host_differs: From and Reply-To use different exact hosts; legitimate services may do this.
+- active_attachment_type: Filename metadata suggests an active-content attachment type; payload not inspected.
+- visible_link_host_differs: A URL-like link label shows a different exact host from its target.
+  Link host: example[.]invalid | Label host: example[.]test

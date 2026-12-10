@@ -1,0 +1,29 @@
+{
+  "outcome": "Review suggested",
+  "from_host": "example[.]test",
+  "reply_to_host": "reply[.]invalid",
+  "authentication": "Header present. Claims are untrusted without a known receiving mail system.",
+  "attachment_count": 1,
+  "inspected_http_links": 1,
+  "signals": [
+    {
+      "code": "reply_host_differs",
+      "explanation": "From and Reply-To use different exact hosts; legitimate services may do this."
+    },
+    {
+      "code": "active_attachment_type",
+      "explanation": "Filename metadata suggests an active-content attachment type; payload not inspected."
+    },
+    {
+      "code": "visible_link_host_differs",
+      "explanation": "A URL-like link label shows a different exact host from its target."
+    }
+  ],
+  "link_examples": [
+    {
+      "target_host": "example[.]invalid",
+      "label_host": "example[.]test"
+    }
+  ],
+  "warnings": []
+}

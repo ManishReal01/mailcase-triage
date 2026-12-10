@@ -1,0 +1,6 @@
+PHISHLENS | No tested indicators found
+Local heuristics only. This is not a phishing verdict.
+From host: example[.]test | Reply-To host: not available
+HTTP(S) links inspected: 1 | Attachments (metadata only): 0
+Authentication: Not independently verified.
+  Link host: example[.]test
