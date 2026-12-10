@@ -1,0 +1,33 @@
+test_ambiguous_urls_are_rejected (test_mailcase.MailcaseTests.test_ambiguous_urls_are_rejected) ... ok
+test_brand_exact_boundary_and_relays_opt_in (test_mailcase.MailcaseTests.test_brand_exact_boundary_and_relays_opt_in) ... ok
+test_cli_contract (test_mailcase.MailcaseTests.test_cli_contract) ... ok
+test_duplicate_from_is_not_trusted (test_mailcase.MailcaseTests.test_duplicate_from_is_not_trusted) ... ok
+test_encrypted_zip_flag_only (test_mailcase.MailcaseTests.test_encrypted_zip_flag_only) ... ok
+test_exact_host_and_normalization (test_mailcase.MailcaseTests.test_exact_host_and_normalization) ... ok
+test_forged_auth_does_not_clear_signal (test_mailcase.MailcaseTests.test_forged_auth_does_not_clear_signal) ... ok
+test_generic_label_not_compared (test_mailcase.MailcaseTests.test_generic_label_not_compared) ... ok
+test_hashes_attachment_without_exposing_filename (test_mailcase.MailcaseTests.test_hashes_attachment_without_exposing_filename) ... ok
+test_headers_only_ignores_body_and_attachments (test_mailcase.MailcaseTests.test_headers_only_ignores_body_and_attachments) ... ok
+test_idn_and_ipv6 (test_mailcase.MailcaseTests.test_idn_and_ipv6) ... ok
+test_malformed_multipart_has_warning (test_mailcase.MailcaseTests.test_malformed_multipart_has_warning) ... ok
+test_metadata_privacy (test_mailcase.MailcaseTests.test_metadata_privacy) ... ok
+test_nested_message_and_filename_are_not_disclosed (test_mailcase.MailcaseTests.test_nested_message_and_filename_are_not_disclosed) ... ok
+test_no_network (test_mailcase.MailcaseTests.test_no_network) ... ok
+test_plain (test_mailcase.MailcaseTests.test_plain) ... ok
+test_remote_tag_and_script_ignored (test_mailcase.MailcaseTests.test_remote_tag_and_script_ignored) ... ok
+test_review_fixture (test_mailcase.MailcaseTests.test_review_fixture) ... ok
+test_size_and_link_bounds (test_mailcase.MailcaseTests.test_size_and_link_bounds) ... ok
+test_zip_metadata_no_member_open (test_mailcase.MailcaseTests.test_zip_metadata_no_member_open) ... ok
+test_bad_length_type_encoding_and_route (test_mailcase_web.WorkbenchTests.test_bad_length_type_encoding_and_route) ... ok
+test_bad_token_rejected (test_mailcase_web.WorkbenchTests.test_bad_token_rejected) ... ok
+test_exported_zip_fixture_is_reproducible (test_mailcase_web.WorkbenchTests.test_exported_zip_fixture_is_reproducible) ... ok
+test_host_rejected (test_mailcase_web.WorkbenchTests.test_host_rejected) ... ok
+test_missing_and_foreign_origin_rejected (test_mailcase_web.WorkbenchTests.test_missing_and_foreign_origin_rejected) ... ok
+test_sample_outcomes (test_mailcase_web.WorkbenchTests.test_sample_outcomes) ... ok
+test_ui_security_headers (test_mailcase_web.WorkbenchTests.test_ui_security_headers) ... ok
+test_upload_and_headers_are_not_echoed (test_mailcase_web.WorkbenchTests.test_upload_and_headers_are_not_echoed) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.563s
+
+OK

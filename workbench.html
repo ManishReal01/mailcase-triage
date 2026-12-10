@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mailcase Triage | Local Workbench</title><link rel="stylesheet" href="/workbench.css"><script defer src="/workbench.js"></script></head>
+<body>
+<header><div class="wrap mast"><div><p class="kicker">SECURITY ANALYST PORTFOLIO / V3</p><h1>Mailcase Triage<span>.</span></h1><p class="subtitle">Inspect the evidence. Make the call.</p></div><span class="badge">LOCAL WORKBENCH</span></div></header>
+<main class="wrap">
+<section class="intro"><div><strong>Nothing leaves this app unless you export it.</strong><p>Mail stays in this browser session and the Python process on your machine. Links are not opened. Attachments are not written or executed.</p></div><span class="quiet">127.0.0.1 only</span></section>
+<div class="columns">
+<section class="panel input"><p class="kicker">01 / SOURCE</p><h2>Choose an input</h2>
+<label class="field" for="eml">Local .eml file</label><input id="eml" type="file" accept=".eml,message/rfc822">
+<button id="run-file">Analyze file</button>
+<label class="field" for="headers">Or paste raw headers</label><textarea id="headers" rows="5" spellcheck="false" placeholder="From: analyst@example.test"></textarea>
+<button id="run-headers">Analyze headers</button>
+<div class="sample"><p class="kicker">FICTIONAL TRAINING INPUTS</p><div class="buttons">
+<button class="outline" data-demo="plain">Routine mail</button><button class="outline" data-demo="review">Review signals</button><button class="outline" data-demo="zip">ZIP evidence</button><button class="outline" data-demo="headers">Headers only</button>
+</div></div>
+</section>
+<section class="panel results" aria-labelledby="output-title"><div class="outputhead"><div><p class="kicker">02 / FINDINGS</p><h2 id="output-title">Evidence report</h2></div><button class="outline" id="export" disabled>Export JSON</button></div>
+<div class="state"><p id="status" class="outcome" role="status" aria-live="polite">Ready to analyze</p><p id="source" class="source">Choose a fictional demo to see the scanner run.</p></div>
+<div class="stats"><div><span id="signal-count">–</span><small>Signals</small></div><div><span id="link-count">–</span><small>Links inspected</small></div><div><span id="attachment-count">–</span><small>Attachment parts</small></div></div>
+<pre id="findings" tabindex="0">No message has been analyzed.</pre></section>
+</div>
+<footer>Heuristics, not a verdict. A message with no reported indicators is not necessarily safe.</footer>
+</main></body></html>

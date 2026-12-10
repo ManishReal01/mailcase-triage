@@ -1,0 +1,4 @@
+PASS actual .eml upload → ZIP counts and hash → sanitized JSON download
+PASS pasted headers → no body links or attachments
+PASS routine demo → bounded no-indicators outcome
+PASS 8 browser requests, all loopback; no page exceptions

@@ -2,9 +2,20 @@
 
 **A local email-evidence workbench.** Review exported .eml files or raw headers and get an explainable triage note. It does not connect to a mailbox, open links, render message HTML, or upload messages or attachments.
 
-![Recorded output comparing two fictional messages](mailcase-demo.png)
+## Live local workbench
 
-## Run it
+Run **python3 mailcase_web.py** and open **http://127.0.0.1:8774**. Choose a local file, paste raw headers, or run one of the fictional examples. Export a redacted JSON evidence report without uploading the email to an external service.
+
+![Live ZIP evidence from the loopback workbench](evidence-zip.png)
+
+- [Live walkthrough and three browser screenshots](WALKTHROUGH.md)
+- [Where the fixture data comes from](DATA-PROVENANCE.md)
+- [Workbench safeguards and limitations](WORKBENCH-SECURITY.md)
+- [28 automated tests](workbench-tests.txt) and [browser verification output](browser-verification.txt)
+
+The screenshots are actual browser output from synthetic inputs. This is a portfolio workbench, not a hosted upload app or a claim of phishing detection accuracy.
+
+## CLI and desktop interface
 
 Python 3.10 or newer. No third-party Python packages are required for the CLI.
 

@@ -5,3 +5,5 @@ __pycache__/
 *.eml
 !fixtures/plain.eml
 !fixtures/needs-review.eml
+
+!zip-training.eml
