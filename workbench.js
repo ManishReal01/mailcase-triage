@@ -80,8 +80,7 @@ for (const b of document.querySelectorAll("[data-demo]")) {
 }
 $("export").addEventListener("click", () => {
   if (!current) return;
-  const documentData = {schema_version:1, ...current};
-  const url = URL.createObjectURL(new Blob([JSON.stringify(documentData,null,2)], {type:"application/json"}));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(current,null,2)], {type:"application/json"}));
   const a = document.createElement("a");
   a.href = url;
   a.download = "mailcase-evidence.json";

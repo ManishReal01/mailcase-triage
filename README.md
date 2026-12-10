@@ -2,9 +2,17 @@
 
 **A local email-evidence workbench.** Review exported .eml files or raw headers and get an explainable triage note. It does not connect to a mailbox, open links, render message HTML, or upload messages or attachments.
 
-## Live local workbench
+## Quickstart
 
-Run **python3 mailcase_web.py** and open **http://127.0.0.1:8774**. Choose a local file, paste raw headers, or run one of the fictional examples. Export a redacted JSON evidence report without uploading the email to an external service.
+With Python 3.10+:
+
+~~~sh
+git clone https://github.com/ManishReal01/mailcase-triage.git
+cd mailcase-triage
+python3 mailcase_web.py
+~~~
+
+Open **http://127.0.0.1:8774**. Choose a local file, paste raw headers, or run one of the fictional examples. Export a redacted JSON evidence report without uploading the email to an external service.
 
 ![Live ZIP evidence from the loopback workbench](evidence-zip.png)
 
@@ -12,7 +20,8 @@ Run **python3 mailcase_web.py** and open **http://127.0.0.1:8774**. Choose a loc
 - [Feature comparison, false positives and blind spots](COVERAGE.md)
 - [Where the fixture data comes from](DATA-PROVENANCE.md)
 - [Workbench safeguards and limitations](WORKBENCH-SECURITY.md)
-- [35 automated tests](workbench-tests.txt) and [browser verification output](browser-verification.txt)
+- [Final release guide and verification matrix](RELEASE-VERIFICATION.md)
+- [38 automated tests](workbench-tests.txt) and [browser verification output](browser-verification.txt)
 
 The screenshots are actual browser output from synthetic inputs. This is a portfolio workbench, not a hosted upload app or a claim of phishing detection accuracy.
 
@@ -25,7 +34,7 @@ python3 mailcase.py fixtures/needs-review.eml
 python3 mailcase.py fixtures/plain.eml --json
 python3 mailcase.py fixtures/needs-review.eml --headers-only
 python3 mailcase.py fixtures/needs-review.eml --brand "Training team=example.test"
-python3 -m unittest -v test_mailcase
+python3 -m unittest -v
 ~~~
 
 Optional local desktop interface with Tk installed: `python3 mailcase_gui.py`. Choose a file or paste headers. Enter optional brand criteria as `Brand name=example.test`. The GUI does not require a server and does not open links.
@@ -45,7 +54,7 @@ Inputs are capped at 2 MiB, MIME parsing and output are bounded, and the ZIP lis
 
 Different exact hostnames can be legitimate. Quoted or unusual MIME, unusual encodings, images, QR codes, archives other than ZIP, external reputation, and provider-verified SPF/DKIM/DMARC are not established by this analysis. “No tested indicators found” is not a safe label. Exit code 0 means a report was produced; 2 means the input was unreadable or unsupported.
 
-The public fixtures are fictional. The demo image is rendered from the actual CLI results. See [case note](docs/triage-case.md) for the analyst decision and [test output](mailcase-tests.txt) for reproducibility.
+The public fixtures are fictional. The README image is a real browser capture. See the [analyst handoff](docs/triage-case.md) for an example decision and the [current test output](workbench-tests.txt) for reproducibility.
 
 Feature inspiration: [the separately maintained PhishLens project](https://github.com/phishlens/phishlens.github.io). This Python implementation, documentation, fixtures and visual demo are independent; no code or assets were copied. The GitHub repository was renamed from the earlier working title to avoid confusion.
 

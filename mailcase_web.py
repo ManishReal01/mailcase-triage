@@ -9,14 +9,14 @@ import re
 import secrets
 import socket
 
-from mailcase import MAX_BYTES, InputError, analyze, format_text
+from mailcase import MAX_BYTES, InputError, analyze, format_text, report_dict
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {"/": ("workbench.html", "text/html; charset=utf-8"),
           "/workbench.css": ("workbench.css", "text/css; charset=utf-8"),
           "/workbench.js": ("workbench.js", "text/javascript; charset=utf-8")}
-DEMOS = {"/demo/plain": ("plain.eml", False), "/demo/review": ("needs-review.eml", False),
-         "/demo/zip": ("zip-training.eml", False), "/demo/list": ("list-forward.eml", False), "/demo/headers": ("needs-review.eml", True)}
+DEMOS = {"/demo/plain": ("fixtures/plain.eml", False), "/demo/review": ("fixtures/needs-review.eml", False),
+         "/demo/zip": ("zip-training.eml", False), "/demo/list": ("list-forward.eml", False), "/demo/headers": ("fixtures/needs-review.eml", True)}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
        "base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'")
 
@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
             if length:
                 return self.reply(400, {"error":"Demo requests must not contain an upload."})
             file, only_headers = DEMOS[self.path]
-            raw = ((ROOT / file) if self.path in {"/demo/zip", "/demo/list"} else (ROOT / "fixtures" / file)).read_bytes()
+            raw = (ROOT / file).read_bytes()
         else:
             try:
                 raw = self.rfile.read(length)
@@ -103,8 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             report = analyze(raw, headers_only=only_headers, show_relays=bool(relay_options))
         except InputError as exc:
             return self.reply(400, {"error":str(exc)})
-        from dataclasses import asdict
-        return self.reply(200, {"report":asdict(report), "text":format_text(report)})
+        return self.reply(200, {"report":report_dict(report), "text":format_text(report)})
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

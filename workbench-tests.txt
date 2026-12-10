@@ -24,6 +24,9 @@ test_fields_without_supported_auth_are_not_verified (test_mailcase_evidence.Evid
 test_mailing_list_is_context_not_a_verdict (test_mailcase_evidence.EvidenceTests.test_mailing_list_is_context_not_a_verdict) ... ok
 test_parser_bounds_and_malformed_fields (test_mailcase_evidence.EvidenceTests.test_parser_bounds_and_malformed_fields) ... ok
 test_quoted_values_and_comments_not_claims_or_exported (test_mailcase_evidence.EvidenceTests.test_quoted_values_and_comments_not_claims_or_exported) ... ok
+test_cli_and_local_http_export_the_same_report (test_mailcase_release.ReleaseTests.test_cli_and_local_http_export_the_same_report) ... ok
+test_live_screenshots_are_present (test_mailcase_release.ReleaseTests.test_live_screenshots_are_present) ... ok
+test_public_docs_reference_existing_files (test_mailcase_release.ReleaseTests.test_public_docs_reference_existing_files) ... ok
 test_bad_length_type_encoding_and_route (test_mailcase_web.WorkbenchTests.test_bad_length_type_encoding_and_route) ... ok
 test_bad_token_rejected (test_mailcase_web.WorkbenchTests.test_bad_token_rejected) ... ok
 test_exported_zip_fixture_is_reproducible (test_mailcase_web.WorkbenchTests.test_exported_zip_fixture_is_reproducible) ... ok
@@ -35,6 +38,6 @@ test_ui_security_headers (test_mailcase_web.WorkbenchTests.test_ui_security_head
 test_upload_and_headers_are_not_echoed (test_mailcase_web.WorkbenchTests.test_upload_and_headers_are_not_echoed) ... ok
 
 ----------------------------------------------------------------------
-Ran 35 tests in 0.081s
+Ran 38 tests in 1.246s
 
 OK

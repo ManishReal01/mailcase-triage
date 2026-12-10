@@ -413,6 +413,10 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
     except (ValueError, UnicodeError, RecursionError, IndexError, TypeError) as exc:
         raise InputError("Message could not be parsed within the supported format.") from exc
 
+def report_dict(report):
+    """One versioned JSON format for the CLI and local workbench."""
+    return {"schema_version": 1, **asdict(report)}
+
 def format_text(r):
     lines = [f"MAILCASE TRIAGE | {r.outcome}", "Local heuristics only. This is not a phishing verdict.",
              f"From host: {r.from_host or 'unavailable'} | Reply-To host: {r.reply_to_host or 'not available'}",
@@ -468,7 +472,7 @@ def main(argv=None):
     except InputError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    print(json.dumps(asdict(report), indent=2) if args.json else format_text(report))
+    print(json.dumps(report_dict(report), indent=2) if args.json else format_text(report))
     return 0
 
 if __name__ == "__main__":
