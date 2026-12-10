@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const demos = {
+  list: ["Mailing-list lookalike · synthetic .eml", "eml"],
   plain: ["Routine mail · synthetic .eml", "eml"],
   review: ["Review signals · synthetic .eml", "eml"],
   zip: ["ZIP evidence · synthetic .eml", "eml"],
@@ -42,7 +43,9 @@ async function run(path, body, source) {
       return r.json();
     });
     const session = await tokenPromise;
-    const response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/octet-stream","X-Mailcase-Token":session.token}, body});
+    const headers = {"Content-Type":"application/octet-stream","X-Mailcase-Token":session.token};
+    if ($("relay-hints").checked) headers["X-Mailcase-Relay-Hints"] = "1";
+    const response = await fetch(path, {method:"POST", headers, body});
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "The message could not be analyzed.");
     if (myRun === sequence) display(payload, source);

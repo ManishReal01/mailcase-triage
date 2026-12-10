@@ -1,0 +1,17 @@
+From: Volunteer List <updates@club.test>
+Reply-To: List Moderator <moderator@list-provider.test>
+To: Training User <reader@example.test>
+Date: Thu, 10 Dec 2026 12:00:00 +0000
+Message-ID: <synthetic-list-fixture@club.test>
+Subject: Synthetic mailing-list lookalike
+List-ID: Volunteer List <announcements.club.test>
+ARC-Seal: i=1; d=list-provider.test; cv=none
+Received: from relay.list-provider.test ([192.0.2.40]) by gateway.example.test; Thu, 10 Dec 2026 12:00:00 +0000
+Authentication-Results: gateway.example.test; spf=softfail smtp.mailfrom=updates@club.test;
+ dkim=pass header.d=list-provider.test; dmarc=fail header.from=club.test
+Authentication-Results: ingress.list-provider.test; spf=pass smtp.mailfrom=updates@club.test;
+ dkim=pass header.d=club.test; dmarc=pass header.from=club.test
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional mailing-list bulletin. Check the volunteer schedule at https://club.test/calendar.

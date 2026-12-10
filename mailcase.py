@@ -14,6 +14,8 @@ import sys
 from urllib.parse import quote, urlsplit
 from zipfile import BadZipFile, ZipFile
 
+from mailcase_headers import summarize_authentication
+
 MAX_BYTES = 2 * 1024 * 1024
 MAX_PARTS = 64
 MAX_DEPTH = 12
@@ -121,6 +123,8 @@ class Report:
     authentication: str = "Not independently verified."
     mode: str = 'eml'
     header_inventory: dict = field(default_factory=dict)
+    header_context: list = field(default_factory=list)
+    authentication_claims: list = field(default_factory=list)
     relay_ips: list = field(default_factory=list)
     attachments: list = field(default_factory=list)
     lookup_links: list = field(default_factory=list)
@@ -155,7 +159,7 @@ def attachment_record(part, filename, cue, warnings):
     mime = part.get_content_type()
     if not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", mime):
         mime = "application/octet-stream"
-    record = {"mime": mime, "extension": ext, "size_bytes": None, "sha256": None, "zip": None}
+    record = {"mime": mime, "extension": ext, "size_bytes": None, "sha256": None, "zip": None, "recognized_signature": None}
     if ext in ATTACH_TYPES:
         cue("active_attachment_type", "Attachment extension is associated with active content; it was not opened or executed.")
     if double:
@@ -168,6 +172,15 @@ def attachment_record(part, filename, cue, warnings):
         return record
     record["size_bytes"] = len(data)
     record["sha256"] = hashlib.sha256(data).hexdigest()
+    magic = next((kind for prefix, kind in (
+        (b"%PDF-", "pdf"), (b"PK\x03\x04", "zip"), (b"PK\x05\x06", "zip"),
+        (b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
+        (b"GIF87a", "gif"), (b"GIF89a", "gif"),
+    ) if data.startswith(prefix)), None)
+    record["recognized_signature"] = magic
+    expected = {"pdf":"pdf", "zip":"zip", "png":"png", "jpg":"jpeg", "jpeg":"jpeg", "gif":"gif"}.get(ext)
+    if magic and expected and magic != expected:
+        cue("attachment_signature_differs", "A recognized file prefix disagrees with the declared extension. This check does not validate the file.")
     looks_zip = ext == "zip" or mime == "application/zip" or data.startswith((b"PK\x03\x04", b"PK\x05\x06"))
     if looks_zip:
         try:
@@ -256,15 +269,33 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
             warnings.add("Ambiguous or invalid Reply-To header.")
         if sender and reply and sender != reply:
             cue("reply_host_differs", "From and Reply-To use different exact hosts; legitimate services may do this.")
-        if msg.get_all("Authentication-Results", []):
+        auth_fields = msg.get_all("Authentication-Results", [])
+        if auth_fields:
             result.authentication = "Header present. Claims are untrusted without a known receiving mail system."
+            result.authentication_claims, skipped = summarize_authentication(auth_fields, normalize_host, defang)
+            if skipped:
+                warnings.add("Some Authentication-Results fields were unsupported or beyond the review limit.")
         elif msg.get_all("Received-SPF", []) or msg.get_all("DKIM-Signature", []):
             result.authentication = "Authentication-related fields present. No verification was performed."
 
         result.header_inventory = {
             name: len(msg.get_all(name, [])) for name in
-            ("From","Reply-To","Return-Path","Received","Authentication-Results","DKIM-Signature","Received-SPF","Message-ID")
+            ("From","Reply-To","Return-Path","Received","Authentication-Results","DKIM-Signature","Received-SPF","Message-ID",
+             "Date","Sender","List-ID","List-Unsubscribe","Auto-Submitted","ARC-Seal","ARC-Authentication-Results")
         }
+        for name in ("From", "Reply-To", "Return-Path", "Sender", "Message-ID", "Date"):
+            if result.header_inventory[name] > 1:
+                warnings.add(f"Multiple {name} fields; confirm the original message in the mail system.")
+        if result.header_inventory["List-ID"] or result.header_inventory["List-Unsubscribe"]:
+            result.header_context.append("Mailing-list headers are present. Legitimate lists may rewrite reply addresses; these headers do not establish legitimacy.")
+        if result.header_inventory["ARC-Seal"] or result.header_inventory["ARC-Authentication-Results"]:
+            result.header_context.append("ARC fields are present. Forwarding can change authentication results; Mailcase did not validate ARC.")
+        if result.header_inventory["Auto-Submitted"]:
+            result.header_context.append("Auto-Submitted is present. It is a clue about automation, not evidence of identity.")
+        for method in ("spf", "dkim", "dmarc"):
+            values = {value for field in result.authentication_claims for value in field["claims"].get(method, [])}
+            if "pass" in values and values.intersection({"fail", "softfail", "permerror"}):
+                result.header_context.append(f"Mixed {method.upper()} claims. Different hops or identities can report different results; confirm at the receiving gateway.")
         if has_brand_mismatch(msg, sender, brands):
             cue("configured_brand_host_differs", "The From display name matches a configured brand, but its host is outside that brand's domain.")
         if show_relays or lookup_links:
@@ -387,6 +418,13 @@ def format_text(r):
              f"From host: {r.from_host or 'unavailable'} | Reply-To host: {r.reply_to_host or 'not available'}",
              f"Mode: {r.mode} | HTTP(S) links inspected: {r.inspected_http_links} | Attachment parts: {r.attachment_count}",
              f"Authentication: {r.authentication}"]
+    if r.mode == "headers":
+        lines.append("Scope: headers only. Body links and attachments were NOT inspected.")
+    for claim in r.authentication_claims:
+        reported = ", ".join(f"{k.upper()}={','.join(v)}" for k,v in claim["claims"].items())
+        lines.append(f"  Unverified claim from {claim['reported_by']}: {reported or 'no supported results'}")
+    for note in r.header_context:
+        lines.append(f"  Context: {note}")
     for s in r.signals:
         lines.append(f"- {s['code']}: {s['explanation']}")
     for w in r.warnings:
@@ -396,6 +434,8 @@ def format_text(r):
     lines.append("Headers present: " + ", ".join(f"{k}={v}" for k,v in r.header_inventory.items() if v))
     for a in r.attachments:
         lines.append(f"  Attachment: {a['mime']} | .{a['extension'] or '?'} | {a['size_bytes']} bytes | SHA-256: {a['sha256'] or 'not available'}")
+        if a["recognized_signature"]:
+            lines.append(f"  Recognized file prefix: {a['recognized_signature']} (not file validation)")
         if a["zip"]:
             z = a["zip"]
             lines.append(f"  ZIP entries: {z['members_checked']}/{z['members_total']} checked | encrypted: {z['encrypted_members']} | active type: {z['active_type_members']} | nested: {z['nested_archives']}")

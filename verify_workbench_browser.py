@@ -61,6 +61,7 @@ def verify(browser_executable=None):
             assert "Synthetic ZIP evidence fixture" not in exported and "training@example.test" not in exported
             assert "placeholder.pdf.js" not in exported
             print("PASS actual .eml upload → ZIP counts and hash → sanitized JSON download")
+            page.locator("#eml").set_input_files([])
 
             # Actual pasted text, using a synthetic fixture's header block only.
             raw=(ROOT/"fixtures"/"needs-review.eml").read_text().split("\n\n",1)[0]
@@ -84,6 +85,16 @@ def verify(browser_executable=None):
             page.get_by_role("button",name="Review signals",exact=True).click()
             expect(page.locator("#status")).to_have_text("Review suggested")
             expect(findings).to_contain_text("visible_link_host_differs")
+            page.get_by_role("button",name="Mailing-list lookalike",exact=True).click()
+            expect(page.locator("#source")).to_contain_text("Mailing-list lookalike")
+            expect(findings).to_contain_text("Mixed DMARC claims")
+            expect(findings).to_contain_text("Mailing-list headers are present")
+            expect(findings).not_to_contain_text("192[.]0[.]2[.]40")
+            page.screenshot(path=str(ROOT/"evidence-list.png"),full_page=True,animations="disabled")
+            page.get_by_role("checkbox",name="Include defanged relay IP hints in the report").check()
+            page.get_by_role("button",name="Mailing-list lookalike",exact=True).click()
+            expect(findings).to_contain_text("Unverified relay IP: 192[.]0[.]2[.]40")
+            print("PASS mailing-list lookalike → conflicting claims in context; relay hints opt-in")
             assert not blocked, blocked
             assert all(urlsplit(u).netloc == route_origin for u in requests), requests
             assert not errors, errors

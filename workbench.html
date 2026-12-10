@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mailcase Triage | Local Workbench</title><link rel="stylesheet" href="/workbench.css"><script defer src="/workbench.js"></script></head>
 <body>
-<header><div class="wrap mast"><div><p class="kicker">SECURITY ANALYST PORTFOLIO / V3</p><h1>Mailcase Triage<span>.</span></h1><p class="subtitle">Inspect the evidence. Make the call.</p></div><span class="badge">LOCAL WORKBENCH</span></div></header>
+<header><div class="wrap mast"><div><p class="kicker">SECURITY ANALYST PORTFOLIO / V4</p><h1>Mailcase Triage<span>.</span></h1><p class="subtitle">Inspect the evidence. Make the call.</p></div><span class="badge">LOCAL WORKBENCH</span></div></header>
 <main class="wrap">
 <section class="intro"><div><strong>Nothing leaves this app unless you export it.</strong><p>Mail stays in this browser session and the Python process on your machine. Links are not opened. Attachments are not written or executed.</p></div><span class="quiet">127.0.0.1 only</span></section>
 <div class="columns">
@@ -11,8 +11,9 @@
 <button id="run-file">Analyze file</button>
 <label class="field" for="headers">Or paste raw headers</label><textarea id="headers" rows="5" spellcheck="false" placeholder="From: analyst@example.test"></textarea>
 <button id="run-headers">Analyze headers</button>
+<p><label class="relay-option"><input type="checkbox" id="relay-hints"> Include defanged relay IP hints in the report</label></p>
 <div class="sample"><p class="kicker">FICTIONAL TRAINING INPUTS</p><div class="buttons">
-<button class="outline" data-demo="plain">Routine mail</button><button class="outline" data-demo="review">Review signals</button><button class="outline" data-demo="zip">ZIP evidence</button><button class="outline" data-demo="headers">Headers only</button>
+<button class="outline" data-demo="plain">Routine mail</button><button class="outline" data-demo="list">Mailing-list lookalike</button><button class="outline" data-demo="review">Review signals</button><button class="outline" data-demo="zip">ZIP evidence</button><button class="outline" data-demo="headers">Headers only</button>
 </div></div>
 </section>
 <section class="panel results" aria-labelledby="output-title"><div class="outputhead"><div><p class="kicker">02 / FINDINGS</p><h2 id="output-title">Evidence report</h2></div><button class="outline" id="export" disabled>Export JSON</button></div>

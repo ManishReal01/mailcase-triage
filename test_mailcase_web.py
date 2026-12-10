@@ -93,6 +93,19 @@ class WorkbenchTests(unittest.TestCase):
         report = json.loads(raw)["report"]
         self.assertEqual((code,report["mode"],report["inspected_http_links"],report["attachment_count"]),(200,"headers",0,0))
 
+    def test_list_context_and_opt_in_relay_hints(self):
+        endpoint = "/demo/list"
+        code, _, data = self.request("POST", endpoint, b"", self.auth())
+        self.assertEqual(code, 200)
+        report = json.loads(data)["report"]
+        self.assertEqual(report["relay_ips"], [])
+        self.assertEqual(len(report["authentication_claims"]), 2)
+        self.assertIn("Mailing-list headers", json.loads(data)["text"])
+        code, _, data = self.request("POST", endpoint, b"", self.auth(**{"X-Mailcase-Relay-Hints":"1"}))
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(data)["report"]["relay_ips"], ["192[.]0[.]2[.]40"])
+        self.assertEqual(self.request("POST", endpoint, b"", self.auth(**{"X-Mailcase-Relay-Hints":"yes"}))[0], 400)
+
     def test_exported_zip_fixture_is_reproducible(self):
         self.assertEqual((ROOT/"zip-training.eml").read_bytes(),build())
 

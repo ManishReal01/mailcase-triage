@@ -8,10 +8,11 @@ Run **python3 mailcase_web.py** and open **http://127.0.0.1:8774**. Choose a loc
 
 ![Live ZIP evidence from the loopback workbench](evidence-zip.png)
 
-- [Live walkthrough and three browser screenshots](WALKTHROUGH.md)
+- [Live walkthrough and four browser screenshots](WALKTHROUGH.md)
+- [Feature comparison, false positives and blind spots](COVERAGE.md)
 - [Where the fixture data comes from](DATA-PROVENANCE.md)
 - [Workbench safeguards and limitations](WORKBENCH-SECURITY.md)
-- [28 automated tests](workbench-tests.txt) and [browser verification output](browser-verification.txt)
+- [35 automated tests](workbench-tests.txt) and [browser verification output](browser-verification.txt)
 
 The screenshots are actual browser output from synthetic inputs. This is a portfolio workbench, not a hosted upload app or a claim of phishing detection accuracy.
 
@@ -31,9 +32,9 @@ Optional local desktop interface with Tk installed: `python3 mailcase_gui.py`. C
 
 ## Evidence features
 
-- **Headers:** Exact normalized From/Reply-To hosts, counts of selected header fields, and optional unverified relay IPs from Received. Raw headers do not prove authentication. Header-only mode does not inspect body content or attachments.
+- **Headers:** Exact normalized From/Reply-To hosts, counts of selected header fields, and optional unverified relay IPs from Received. Claims for SPF, DKIM and DMARC are grouped by their reported authentication service; none are verified. Mailing-list and ARC context can explain otherwise concerning clues. Header-only mode does not inspect body content or attachments.
 - **Links:** Compare URL-like labels with their actual HTTP(S) hosts. Report only defanged hosts, never bodies, subjects, URL paths, queries, or address local-parts.
-- **Attachments:** Report MIME type, extension, decoded byte count and SHA-256 for eligible parts within the capped input. Flag potentially misleading double extensions and active-content extensions, without printing filenames. Never execute, save, export, or open attachments in external applications.
+- **Attachments:** Report MIME type, extension, decoded byte count and SHA-256 for eligible parts within the capped input. Flag potentially misleading double extensions and active-content extensions, without printing filenames. Compare a small set of recognized file prefixes with claimed extensions; this is not file validation. Never execute, save, export, or open attachments in external applications.
 - **ZIP metadata only:** Count encrypted, nested and potentially active members using the central directory. Never read member contents, recurse into nested archives, decrypt, or extract.
 - **Optional brand hints:** Supply a display-name phrase and expected domain; mismatches are context, not a verdict.
 - **Optional manual lookups:** `--lookup-links` prints fixed-provider VirusTotal URLs from eligible SHA-256 hashes and public Received IPs. It never opens a URL or sends a request. Following a lookup shares the indicator with that provider; review rules before you do it. Documentation and private IPs are not linked.

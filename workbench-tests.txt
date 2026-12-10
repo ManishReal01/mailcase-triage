@@ -18,16 +18,23 @@ test_remote_tag_and_script_ignored (test_mailcase.MailcaseTests.test_remote_tag_
 test_review_fixture (test_mailcase.MailcaseTests.test_review_fixture) ... ok
 test_size_and_link_bounds (test_mailcase.MailcaseTests.test_size_and_link_bounds) ... ok
 test_zip_metadata_no_member_open (test_mailcase.MailcaseTests.test_zip_metadata_no_member_open) ... ok
+test_attachment_prefix_mismatch (test_mailcase_evidence.EvidenceTests.test_attachment_prefix_mismatch) ... ok
+test_duplicate_identity_headers_show_uncertainty (test_mailcase_evidence.EvidenceTests.test_duplicate_identity_headers_show_uncertainty) ... ok
+test_fields_without_supported_auth_are_not_verified (test_mailcase_evidence.EvidenceTests.test_fields_without_supported_auth_are_not_verified) ... ok
+test_mailing_list_is_context_not_a_verdict (test_mailcase_evidence.EvidenceTests.test_mailing_list_is_context_not_a_verdict) ... ok
+test_parser_bounds_and_malformed_fields (test_mailcase_evidence.EvidenceTests.test_parser_bounds_and_malformed_fields) ... ok
+test_quoted_values_and_comments_not_claims_or_exported (test_mailcase_evidence.EvidenceTests.test_quoted_values_and_comments_not_claims_or_exported) ... ok
 test_bad_length_type_encoding_and_route (test_mailcase_web.WorkbenchTests.test_bad_length_type_encoding_and_route) ... ok
 test_bad_token_rejected (test_mailcase_web.WorkbenchTests.test_bad_token_rejected) ... ok
 test_exported_zip_fixture_is_reproducible (test_mailcase_web.WorkbenchTests.test_exported_zip_fixture_is_reproducible) ... ok
 test_host_rejected (test_mailcase_web.WorkbenchTests.test_host_rejected) ... ok
+test_list_context_and_opt_in_relay_hints (test_mailcase_web.WorkbenchTests.test_list_context_and_opt_in_relay_hints) ... ok
 test_missing_and_foreign_origin_rejected (test_mailcase_web.WorkbenchTests.test_missing_and_foreign_origin_rejected) ... ok
 test_sample_outcomes (test_mailcase_web.WorkbenchTests.test_sample_outcomes) ... ok
 test_ui_security_headers (test_mailcase_web.WorkbenchTests.test_ui_security_headers) ... ok
 test_upload_and_headers_are_not_echoed (test_mailcase_web.WorkbenchTests.test_upload_and_headers_are_not_echoed) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 0.563s
+Ran 35 tests in 0.081s
 
 OK

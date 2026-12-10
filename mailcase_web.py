@@ -16,7 +16,7 @@ ASSETS = {"/": ("workbench.html", "text/html; charset=utf-8"),
           "/workbench.css": ("workbench.css", "text/css; charset=utf-8"),
           "/workbench.js": ("workbench.js", "text/javascript; charset=utf-8")}
 DEMOS = {"/demo/plain": ("plain.eml", False), "/demo/review": ("needs-review.eml", False),
-         "/demo/zip": ("zip-training.eml", False), "/demo/headers": ("needs-review.eml", True)}
+         "/demo/zip": ("zip-training.eml", False), "/demo/list": ("list-forward.eml", False), "/demo/headers": ("needs-review.eml", True)}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
        "base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'")
 
@@ -73,6 +73,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error":"Rejected request origin or session."})
         if self.path not in {*DEMOS, "/analyze", "/headers"}:
             return self.reply(404, {"error":"Not found."})
+        relay_options = self.headers.get_all("X-Mailcase-Relay-Hints", [])
+        if relay_options not in ([], ["1"]):
+            return self.reply(400, {"error":"Invalid relay hint option."})
         if self.headers.get_all("Transfer-Encoding"):
             return self.reply(400, {"error":"Transfer-Encoding is not supported."})
         if self.headers.get_all("Content-Type", []) != ["application/octet-stream"]:
@@ -87,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
             if length:
                 return self.reply(400, {"error":"Demo requests must not contain an upload."})
             file, only_headers = DEMOS[self.path]
-            raw = ((ROOT / "zip-training.eml") if self.path == "/demo/zip" else (ROOT / "fixtures" / file)).read_bytes()
+            raw = ((ROOT / file) if self.path in {"/demo/zip", "/demo/list"} else (ROOT / "fixtures" / file)).read_bytes()
         else:
             try:
                 raw = self.rfile.read(length)
@@ -97,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, {"error":"Incomplete upload."})
             only_headers = self.path == "/headers"
         try:
-            report = analyze(raw, headers_only=only_headers)
+            report = analyze(raw, headers_only=only_headers, show_relays=bool(relay_options))
         except InputError as exc:
             return self.reply(400, {"error":str(exc)})
         from dataclasses import asdict

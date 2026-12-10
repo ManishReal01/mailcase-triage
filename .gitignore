@@ -7,3 +7,5 @@ __pycache__/
 !fixtures/needs-review.eml
 
 !zip-training.eml
+
+!list-forward.eml

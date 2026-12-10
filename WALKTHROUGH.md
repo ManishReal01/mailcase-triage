@@ -39,6 +39,13 @@ Open **http://127.0.0.1:8774**. Use the printed port if you pass a different one
 3. Click **Export JSON** for a local download. Inspect the saved file: schema_version, selected domains and counts, observed indicators, and caveats. It omits the input filename, subject, body, address local-parts and raw header fields. Domains and hashes can still be sensitive in a real investigation; review them before sharing.
 4. Write a handoff: observed evidence, a reasonable benign alternative, what to verify, and your disposition. See the [example note](docs/triage-case.md) for the decision format. The app provides evidence; it does not decide incident severity or send a reply.
 
+## Case 5: a legitimate-looking list that still triggers review
+
+1. Click **Mailing-list lookalike**. It is a fictional list bulletin. Notice one signal: the reply host differs from the sender host.
+2. Read the context. Mailing-list and ARC fields are present, and the two reported authentication services give different SPF and DMARC outcomes. These are claims, not trusted verification.
+3. If relay context is needed, enable **Include defanged relay IP hints in the report** and analyze again. A documentation address appears. The tool neither attributes it to the sender nor contacts it. The option is off by default.
+4. Disposition: verify the list or reply address against an independent known source. A one-signal result isn't a reason to condemn a benign-looking workflow. See [coverage and blind spots](COVERAGE.md).
+
 ## Reproduce and verify
 
     python3 -m unittest -v
@@ -59,9 +66,11 @@ The screenshots below are from live runs of the loopback workbench against synth
 
 ![Actual routine fixture result with bounded no-indicators wording](evidence-routine.png)
 
+![Actual mailing-list lookalike showing mixed authentication claims and context](evidence-list.png)
+
 ## Optional browser verification
 
-The automated suite covers the CLI and loopback HTTP request boundary. The separate browser harness actually selects a synthetic .eml, submits it, checks ZIP/hash evidence, downloads JSON, pastes headers and runs both built-in examples. It blocks and checks any request outside the exact local origin. It saves the three screenshots referenced above.
+The automated suite covers the CLI and loopback HTTP request boundary. The separate browser harness actually selects a synthetic .eml, submits it, checks ZIP/hash evidence, downloads JSON, pastes headers and runs the built-in examples including the lookalike with relay hints on and off. It blocks and checks any request outside the exact local origin. It saves the four screenshots referenced above.
 
 To rerun screenshots in a development-only virtual environment, install the Python Playwright package and its official Chromium headless shell, then run the harness. Playwright is **not** a runtime requirement for Mailcase.
 
