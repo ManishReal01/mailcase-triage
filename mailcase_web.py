@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = {"/": ("workbench.html", "text/html; charset=utf-8"),
           "/workbench.css": ("workbench.css", "text/css; charset=utf-8"),
           "/workbench.js": ("workbench.js", "text/javascript; charset=utf-8")}
-DEMOS = {"/demo/plain": ("fixtures/plain.eml", False), "/demo/review": ("fixtures/needs-review.eml", False),
-         "/demo/zip": ("zip-training.eml", False), "/demo/list": ("list-forward.eml", False), "/demo/headers": ("fixtures/needs-review.eml", True)}
+DEMOS = {"/demo/incomplete": ("fixtures/partial.eml", False), "/demo/plain": ("fixtures/plain.eml", False), "/demo/review": ("fixtures/needs-review.eml", False),
+         "/demo/zip": ("zip-training.eml", False), "/demo/deep": ("fixtures/deep-review.eml", False), "/demo/list": ("list-forward.eml", False), "/demo/headers": ("fixtures/needs-review.eml", True)}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
        "base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'")
 

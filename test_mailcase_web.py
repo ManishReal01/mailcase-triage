@@ -47,6 +47,18 @@ class WorkbenchTests(unittest.TestCase):
         self.assertNotIn("Access-Control-Allow-Origin", headers)
         self.assertEqual(self.request("GET", "/public/private")[0], 404)
 
+    def test_upload_exposes_finding_and_timeline_in_text_and_json(self):
+        message = (ROOT / "list-forward.eml").read_bytes()
+        status, _, raw = self.request("POST", "/analyze", message, self.auth())
+        self.assertEqual(status, 200)
+        payload = json.loads(raw)
+        report = payload["report"]
+        finding, = report["signals"]
+        self.assertEqual(finding["observations"][0]["reply_to_host"], report["reply_to_host"])
+        self.assertIn(finding["next_step"], payload["text"])
+        self.assertIn(report["relay_timeline"][0]["utc"], payload["text"])
+        self.assertFalse(report["relay_ips"])
+
     def test_host_rejected(self):
         self.assertEqual(self.request("GET", "/session", headers={"Host":"external.invalid"})[0], 403)
 

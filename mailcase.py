@@ -1,6 +1,8 @@
 """Local, offline indicators for a single .eml message."""
 import argparse
 from dataclasses import asdict, dataclass, field
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from email import policy
 from email.parser import BytesParser
 from html.parser import HTMLParser
@@ -82,7 +84,9 @@ class Anchors(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.items = []
         self.active = None
-        self.ignored = 0
+        self.ignored = []
+        self.in_form = False
+        self.password_form = False
         self.budget = budget
         self.truncated = False
 
@@ -96,18 +100,32 @@ class Anchors(HTMLParser):
         self.active = None
 
     def handle_starttag(self, tag, attrs):
+        if self.ignored:
+            if tag in {"script", "style", "template"}:
+                self.ignored.append(tag)
+            return
         if tag in {"script", "style", "template"}:
-            self.ignored += 1
-        if tag == "a" and not self.ignored:
+            self.ignored.append(tag)
+            return
+        if tag == "form":
+            self.in_form = True
+        if tag == "input" and self.in_form:
+            field_type = next((value for key, value in attrs if key == "type"), "")
+            self.password_form |= (field_type or "").strip().casefold() == "password"
+        if tag == "a":
             self.finish()
             href = next((v for k, v in attrs if k == "href"), None)
             if href is not None:
                 self.active = (href, "")
 
     def handle_endtag(self, tag):
-        if tag in {"script", "style", "template"}:
-            self.ignored = max(0, self.ignored - 1)
-        if tag == "a" and not self.ignored:
+        if self.ignored:
+            if tag == self.ignored[-1]:
+                self.ignored.pop()
+            return
+        if tag == "form":
+            self.in_form = False
+        if tag == "a":
             self.finish()
 
     def handle_data(self, data):
@@ -120,11 +138,14 @@ class Report:
     outcome: str = ""
     from_host: str | None = None
     reply_to_host: str | None = None
+    sender_host: str | None = None
+    return_path_host: str | None = None
     authentication: str = "Not independently verified."
     mode: str = 'eml'
     header_inventory: dict = field(default_factory=dict)
     header_context: list = field(default_factory=list)
     authentication_claims: list = field(default_factory=list)
+    relay_timeline: list = field(default_factory=list)
     relay_ips: list = field(default_factory=list)
     attachments: list = field(default_factory=list)
     lookup_links: list = field(default_factory=list)
@@ -133,6 +154,7 @@ class Report:
     signals: list = field(default_factory=list)
     link_examples: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
+    coverage: dict = field(default_factory=dict)
 
 def address_domain(msg, name):
     headers = msg.get_all(name, [])
@@ -148,22 +170,39 @@ def address_domain(msg, name):
         return None
 
 
+def return_path_domain(msg):
+    fields = msg.get_all("Return-Path", [])
+    if len(fields) != 1:
+        return None
+    # Return-Path uses SMTP path syntax, not the From address header class.
+    match = re.fullmatch(r"<([^<>]+)>", str(fields[0]).strip())
+    if not match:
+        return None  # Includes the legitimate empty bounce path, <>.
+    try:
+        record = policy.default.header_factory("Sender", match[1])
+        if record.defects or len(record.addresses) != 1 or not record.addresses[0].username:
+            return None
+        return normalize_host(record.addresses[0].domain)
+    except (ValueError, UnicodeError, IndexError):
+        return None
+
+
 def file_kind(filename):
     parts = str(filename or "").replace("\\", "/").rsplit("/", 1)[-1].rstrip(". ").casefold().split(".")
     ext = parts[-1] if len(parts) > 1 and re.fullmatch("[a-z0-9]{1,12}", parts[-1]) else None
     double = bool(len(parts) > 2 and ext in ATTACH_TYPES and parts[-2] in BAIT_SUFFIXES)
     return ext, double
 
-def attachment_record(part, filename, cue, warnings):
+def attachment_record(part, filename, cue, warnings, number):
     ext, double = file_kind(filename)
     mime = part.get_content_type()
-    if not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", mime):
+    if len(mime) > 127 or not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", mime):
         mime = "application/octet-stream"
     record = {"mime": mime, "extension": ext, "size_bytes": None, "sha256": None, "zip": None, "recognized_signature": None}
     if ext in ATTACH_TYPES:
-        cue("active_attachment_type", "Attachment extension is associated with active content; it was not opened or executed.")
+        cue("active_attachment_type", "Attachment extension is associated with active content; it was not opened or executed.", attachment=number, extension=ext)
     if double:
-        cue("misleading_double_extension", "A common document or media suffix precedes an active-content extension.")
+        cue("misleading_double_extension", "A common document or media suffix precedes an active-content extension.", attachment=number, extension=ext, preceding_document_suffix=True)
     if part.is_multipart() or part.get_content_maintype() == "message":
         return record  # Never inspect embedded files or attached messages.
     data = part.get_payload(decode=True)
@@ -180,7 +219,11 @@ def attachment_record(part, filename, cue, warnings):
     record["recognized_signature"] = magic
     expected = {"pdf":"pdf", "zip":"zip", "png":"png", "jpg":"jpeg", "jpeg":"jpeg", "gif":"gif"}.get(ext)
     if magic and expected and magic != expected:
-        cue("attachment_signature_differs", "A recognized file prefix disagrees with the declared extension. This check does not validate the file.")
+        cue("attachment_signature_differs", "A recognized file prefix disagrees with the declared extension. This check does not validate the file.", attachment=number, extension=ext, prefix=magic)
+    mime_signature = {"application/pdf":"pdf", "application/zip":"zip", "image/png":"png",
+                      "image/jpeg":"jpeg", "image/gif":"gif"}.get(mime)
+    if magic and mime_signature and magic != mime_signature:
+        cue("attachment_mime_signature_differs", "A recognized file prefix disagrees with the specific declared MIME type. The bytes were not opened or executed.", attachment=number, declared_mime=mime, prefix=magic)
     looks_zip = ext == "zip" or mime == "application/zip" or data.startswith((b"PK\x03\x04", b"PK\x05\x06"))
     if looks_zip:
         try:
@@ -197,9 +240,9 @@ def attachment_record(part, filename, cue, warnings):
                     summary["active_type_members"] += suffix in ATTACH_TYPES
                     summary["nested_archives"] += suffix in {"zip","7z","rar","iso","img"}
                 if summary["encrypted_members"]:
-                    cue("zip_encrypted_members", "ZIP metadata marks some members as encrypted; nothing was decrypted.")
+                    cue("zip_encrypted_members", "ZIP metadata marks some members as encrypted; nothing was decrypted.", attachment=number, encrypted_members=summary["encrypted_members"])
                 if summary["active_type_members"]:
-                    cue("zip_active_type_members", "ZIP metadata lists extensions associated with active content.")
+                    cue("zip_active_type_members", "ZIP metadata lists extensions associated with active content.", attachment=number, active_type_members=summary["active_type_members"])
                 if summary["nested_archives"]:
                     warnings.add("Nested archives were identified by filename only; contents were not inspected.")
                 if len(infos) > MAX_ZIP_MEMBERS:
@@ -208,6 +251,32 @@ def attachment_record(part, filename, cue, warnings):
         except (BadZipFile, OSError, UnicodeError, ValueError, NotImplementedError):
             warnings.add("ZIP directory could not be read; archive content was not inspected.")
     return record
+
+def relay_timeline(msg):
+    """Newest 20 fields, presented bottom-up in claimed transit order."""
+    fields = msg.get_all("Received", [])[:20]
+    rows = []
+    previous = None
+    for position, value in reversed(list(enumerate(fields, start=1))):
+        instant = None
+        value = str(value)
+        if len(value) <= 2048 and ";" in value:
+            # Discard one simple ASCII comment before locating the date delimiter.
+            value = re.sub(r"[ \t]*\([A-Za-z0-9 ._+:/;\-]{0,64}\)[ \t]*$", "", value)
+            suffix = value.rsplit(";", 1)[1].strip() if ";" in value else ""
+            # Require an explicit numeric offset. -0000 denotes unknown zone.
+            if re.fullmatch(r"(?:[A-Za-z]{3},\s+)?\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\s+\d{2}:\d{2}(?::\d{2})?\s+[+-]\d{4}", suffix) and not suffix.endswith("-0000"):
+                try:
+                    if int(suffix[-2:]) < 60 and int(suffix[-4:-2]) < 24:
+                        instant = parsedate_to_datetime(suffix).astimezone(timezone.utc)
+                except (ValueError, TypeError, OverflowError):
+                    pass
+        rows.append({"header_position": position, "verified": False,
+                     "utc": instant.isoformat() if instant else None,
+                     "delta_seconds": int((instant - previous).total_seconds()) if instant and previous else None})
+        previous = instant
+    return rows
+
 
 def relay_addresses(msg):
     found = []
@@ -245,6 +314,22 @@ def has_brand_mismatch(msg, sender, brands):
                 return True
     return False
 
+NEXT_STEPS = {
+    "reply_host_differs": "Confirm the expected reply address using a known contact directory.",
+    "configured_brand_host_differs": "Check the configured brand domain and any documented sending delegates.",
+    "visible_link_host_differs": "Compare the displayed and destination hosts with the expected service directory.",
+    "link_userinfo_present": "Identify the destination host after the credential separator and compare it with the expected service.",
+    "link_uses_ip": "Check whether this service normally uses a numeric address.",
+    "link_has_idn": "Compare the encoded host with the approved domain spelling.",
+    "html_password_form": "Confirm the expected sign-in workflow through a known service contact.",
+    "active_attachment_type": "Confirm the expected attachment type with the sender through a known channel.",
+    "misleading_double_extension": "Compare the final extension with the type the sender was expected to provide.",
+    "attachment_signature_differs": "Compare the recognized prefix and declared extension against the expected file format.",
+    "attachment_mime_signature_differs": "Compare the recognized prefix and MIME declaration against the expected file format.",
+    "zip_encrypted_members": "Check whether the expected archive should contain encrypted entries.",
+    "zip_active_type_members": "Check whether active-content members are expected for this archive.",
+}
+
 def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_links=False):
     if len(raw) > MAX_BYTES:
         raise InputError("Input exceeds the 2 MiB limit.")
@@ -255,20 +340,35 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
             raw = re.split(rb'\r?\n\r?\n', raw, 1)[0] + b'\n\n'
         msg = BytesParser(policy=policy.default).parsebytes(raw, headersonly=headers_only)
         result = Report(mode='headers' if headers_only else 'eml')
-        cues, warnings = set(), set()
-        def cue(code, explanation):
+        coverage = result.coverage = {
+            "body_and_attachments": "not scanned" if headers_only else "scanned within limits",
+            "mime_parts_visited": 0, "text_parts_checked": 0, "text_bytes_checked": 0,
+            "link_candidates": 0, "rejected_http_candidates": 0, "relative_html_links_not_resolved": 0,
+            "embedded_or_encrypted_parts_skipped": 0, "unclassified_parts_skipped": 0,
+        }
+        cues, warnings = {}, set()
+        def cue(code, explanation, **observation):
             if code not in cues:
-                cues.add(code)
-                result.signals.append({"code": code, "explanation": explanation})
+                cues[code] = {"code": code, "explanation": explanation, "observations": [],
+                              "observations_seen": 0, "next_step": NEXT_STEPS[code]}
+                result.signals.append(cues[code])
+            finding = cues[code]
+            finding["observations_seen"] += 1
+            if len(finding["observations"]) < 3:
+                finding["observations"].append(observation)
         sender = address_domain(msg, "From")
         reply = address_domain(msg, "Reply-To")
         result.from_host, result.reply_to_host = defang(sender), defang(reply)
+        result.sender_host = defang(address_domain(msg, "Sender"))
+        result.return_path_host = defang(return_path_domain(msg))
+        if result.return_path_host and result.return_path_host != result.from_host and result.from_host:
+            result.header_context.append("Return-Path differs from From. This is common with mailing services; it is not an authentication result.")
         if not sender:
             warnings.add("Missing, ambiguous or invalid From header.")
         if msg.get_all("Reply-To", []) and not reply:
             warnings.add("Ambiguous or invalid Reply-To header.")
         if sender and reply and sender != reply:
-            cue("reply_host_differs", "From and Reply-To use different exact hosts; legitimate services may do this.")
+            cue("reply_host_differs", "From and Reply-To use different exact hosts; legitimate services may do this.", from_host=result.from_host, reply_to_host=result.reply_to_host)
         auth_fields = msg.get_all("Authentication-Results", [])
         if auth_fields:
             result.authentication = "Header present. Claims are untrusted without a known receiving mail system."
@@ -297,7 +397,8 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
             if "pass" in values and values.intersection({"fail", "softfail", "permerror"}):
                 result.header_context.append(f"Mixed {method.upper()} claims. Different hops or identities can report different results; confirm at the receiving gateway.")
         if has_brand_mismatch(msg, sender, brands):
-            cue("configured_brand_host_differs", "The From display name matches a configured brand, but its host is outside that brand's domain.")
+            cue("configured_brand_host_differs", "The From display name matches a configured brand, but its host is outside that brand's domain.", from_host=result.from_host, configured_domain_match=False)
+        result.relay_timeline = relay_timeline(msg)
         if show_relays or lookup_links:
             relays = relay_addresses(msg)
             result.relay_ips = [defang(str(ip)) for ip in relays]
@@ -318,29 +419,42 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
             if checked > MAX_PARTS:
                 warnings.add("MIME part limit reached; review is partial.")
                 break
+            coverage["mime_parts_visited"] += 1
             if depth > MAX_DEPTH:
                 warnings.add("MIME nesting limit reached; review is partial.")
                 continue
             if part.defects:
                 warnings.add("Malformed MIME or message structure encountered.")
             filename = part.get_filename()
+            kind = part.get_content_type()
+            encrypted = (kind == "multipart/encrypted" or
+                         (kind in {"application/pkcs7-mime", "application/x-pkcs7-mime"}
+                          and str(part.get_param("smime-type") or "").casefold() == "enveloped-data"))
+            if encrypted or part.get_content_maintype() == "message":
+                coverage["embedded_or_encrypted_parts_skipped"] += 1
+                warnings.add("Embedded messages or encrypted MIME content were not opened; review is partial.")
+                if encrypted:
+                    continue
             if part.get_content_disposition() == "attachment" or filename or part.get_content_maintype() == "message":
                 result.attachment_count += 1
                 if len(result.attachments) < MAX_ATTACHMENT_RECORDS:
-                    record = attachment_record(part, filename, cue, warnings)
+                    record = attachment_record(part, filename, cue, warnings, result.attachment_count)
                     result.attachments.append(record)
                     if lookup_links and record["sha256"]:
                         result.lookup_links.append("https://www.virustotal.com/gui/file/" + record["sha256"])
                 else:
                     warnings.add("Attachment evidence limited to the first 16 records; additional payloads not examined.")
                 continue
-            kind = part.get_content_type()
             if part.is_multipart():
                 stack.extend((child, depth + 1) for child in reversed(list(part.iter_parts())))
                 continue
             if kind not in {"text/plain", "text/html"}:
+                # Signatures are metadata; no independent signature verification is claimed.
+                if kind not in {"application/pgp-signature", "application/pkcs7-signature", "application/x-pkcs7-signature"}:
+                    coverage["unclassified_parts_skipped"] += 1
+                    warnings.add("Unsupported MIME body parts were not inspected; review is partial.")
                 continue
-            if budget < 1 or len(candidates) >= MAX_LINKS:
+            if budget < 1 or len(candidates) + coverage["relative_html_links_not_resolved"] >= MAX_LINKS:
                 warnings.add("Text or link limit reached; review is partial.")
                 continue
             payload = part.get_payload(decode=True) or b""
@@ -351,6 +465,8 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
                 warnings.add("Decoded text limit reached; review is partial.")
             payload = payload[:cap]
             budget -= len(payload)
+            coverage["text_parts_checked"] += 1
+            coverage["text_bytes_checked"] += len(payload)
             try:
                 body = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
             except (LookupError, UnicodeError):
@@ -358,13 +474,27 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
                 body = payload.decode("utf-8", errors="replace")
             if "\ufffd" in body:
                 warnings.add("Some body text could not be decoded cleanly.")
-            remaining = MAX_LINKS - len(candidates)
+            remaining = MAX_LINKS - len(candidates) - coverage["relative_html_links_not_resolved"]
             if kind == "text/html":
                 parser = Anchors(remaining)
-                parser.feed(body)
-                parser.close()
-                parser.finish()
-                candidates.extend(parser.items)
+                try:
+                    parser.feed(body)
+                    parser.close()
+                    parser.finish()
+                except (AssertionError, ValueError):
+                    warnings.add("Some HTML markup could not be parsed; review is partial.")
+                for href, label in parser.items:
+                    if not href or href.startswith("#"):
+                        continue
+                    if href.startswith("//"):
+                        # The authority can be analyzed statically; the protocol is not inferred.
+                        candidates.append(("https:" + href, label))
+                    elif re.match(r"(?i)^\s*[a-z][a-z0-9+.-]*:", href):
+                        candidates.append((href, label))
+                    else:
+                        coverage["relative_html_links_not_resolved"] += 1
+                if parser.password_form:
+                    cue("html_password_form", "The HTML contains a form with a password input. It was not rendered or submitted.", mime_part=checked, password_input_in_form=True)
                 if parser.truncated:
                     warnings.add("Link limit reached; review is partial.")
             else:
@@ -374,12 +504,16 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
                         break
                     candidates.append((match[0].rstrip(".,;!)]}"), ""))
 
+        coverage["link_candidates"] = len(candidates) + coverage["relative_html_links_not_resolved"]
+        if coverage["relative_html_links_not_resolved"]:
+            warnings.add("Relative HTML links have no verified base and were not resolved.")
         shown = set()
         for href, label in candidates:
             if not href or not re.match(r"(?i)^\s*https?:", href):
                 continue
             destination = http_info(href)
             if not destination:
+                coverage["rejected_http_candidates"] += 1
                 warnings.add("An HTTP(S) link could not be parsed unambiguously.")
                 continue
             result.inspected_http_links += 1
@@ -390,19 +524,21 @@ def analyze(raw, *, headers_only=False, brands=(), show_relays=False, lookup_lin
                 labeled = http_info("https://" + label if label.lower().startswith("www.") else label)
                 shown_host = labeled[0] if labeled else None
             if shown_host and shown_host != host:
-                cue("visible_link_host_differs", "A URL-like link label shows a different exact host from its target.")
+                cue("visible_link_host_differs", "The URL-like label in the HTML markup names a different exact host from its target.", target_host=defang(host), label_host=defang(shown_host))
             if has_userinfo:
-                cue("link_userinfo_present", "A link contains user-information before the destination host; that data was redacted.")
+                cue("link_userinfo_present", "A link contains user-information before the destination host; that data was redacted.", target_host=defang(host), userinfo_present=True)
             if literal(host):
-                cue("link_uses_ip", "A link targets a literal IP address instead of a DNS name.")
+                cue("link_uses_ip", "A link targets a literal IP address instead of a DNS name.", target_host=defang(host))
             if any(x.startswith("xn--") for x in host.split(".")):
-                cue("link_has_idn", "A link host uses an encoded internationalized name. This can be legitimate.")
+                cue("link_has_idn", "A link host uses an encoded internationalized name. This can be legitimate.", target_host=defang(host))
             pair = defang(host), defang(shown_host)
             if pair not in shown and len(result.link_examples) < MAX_EXAMPLES:
                 shown.add(pair)
                 result.link_examples.append({"target_host": pair[0], "label_host": pair[1]})
         result.lookup_links = list(dict.fromkeys(result.lookup_links))
         result.warnings = sorted(warnings)
+        if warnings and not headers_only:
+            coverage["body_and_attachments"] = "review has warnings"
         if result.signals:
             result.outcome = "Review suggested"
         elif result.warnings:
@@ -422,6 +558,13 @@ def format_text(r):
              f"From host: {r.from_host or 'unavailable'} | Reply-To host: {r.reply_to_host or 'not available'}",
              f"Mode: {r.mode} | HTTP(S) links inspected: {r.inspected_http_links} | Attachment parts: {r.attachment_count}",
              f"Authentication: {r.authentication}"]
+    if r.sender_host or r.return_path_host:
+        lines.append(f"Sender field host: {r.sender_host or 'not available'} | Return-Path host: {r.return_path_host or 'not available'}")
+    if r.coverage and r.mode != "headers":
+        c = r.coverage
+        lines.append(f"Coverage: {c['mime_parts_visited']} MIME parts visited, {c['text_parts_checked']} text parts checked, {c['rejected_http_candidates']} HTTP(S) candidates rejected, {c['relative_html_links_not_resolved']} relative HTML links unresolved.")
+        if c["embedded_or_encrypted_parts_skipped"] or c["unclassified_parts_skipped"]:
+            lines.append(f"  Not inspected: {c['embedded_or_encrypted_parts_skipped']} embedded/encrypted parts; {c['unclassified_parts_skipped']} unsupported MIME parts.")
     if r.mode == "headers":
         lines.append("Scope: headers only. Body links and attachments were NOT inspected.")
     for claim in r.authentication_claims:
@@ -429,15 +572,26 @@ def format_text(r):
         lines.append(f"  Unverified claim from {claim['reported_by']}: {reported or 'no supported results'}")
     for note in r.header_context:
         lines.append(f"  Context: {note}")
+    if r.relay_timeline:
+        lines.append(f"Unverified Received timeline: {len(r.relay_timeline)} of {r.header_inventory['Received']} fields, bottom-up. Times and clock differences are claims in the message headers.")
+    for row in r.relay_timeline:
+        delta = row["delta_seconds"]
+        lines.append(f"  Field {row['header_position']} | UTC {row['utc'] or 'unavailable'} | delta {str(delta) + ' s' if delta is not None else 'unavailable'}")
     for s in r.signals:
         lines.append(f"- {s['code']}: {s['explanation']}")
+        for obs in s["observations"]:
+            lines.append("  Observed: " + ", ".join(f"{key}={value}" for key, value in obs.items()))
+        if s["observations_seen"] > len(s["observations"]):
+            lines.append(f"  Showing first three of {s['observations_seen']} observations.")
+        lines.append("  Next step: " + s["next_step"])
     for w in r.warnings:
         lines.append(f"! {w}")
     for l in r.link_examples:
         lines.append(f"  Link host: {l['target_host']}" + (f" | Label host: {l['label_host']}" if l["label_host"] else ""))
     lines.append("Headers present: " + ", ".join(f"{k}={v}" for k,v in r.header_inventory.items() if v))
     for a in r.attachments:
-        lines.append(f"  Attachment: {a['mime']} | .{a['extension'] or '?'} | {a['size_bytes']} bytes | SHA-256: {a['sha256'] or 'not available'}")
+        size = f"{a['size_bytes']} bytes" if a["size_bytes"] is not None else "size unavailable"
+        lines.append(f"  Attachment: {a['mime']} | .{a['extension'] or '?'} | {size} | SHA-256: {a['sha256'] or 'not available'}")
         if a["recognized_signature"]:
             lines.append(f"  Recognized file prefix: {a['recognized_signature']} (not file validation)")
         if a["zip"]:

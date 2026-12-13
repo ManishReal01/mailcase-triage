@@ -9,3 +9,4 @@ __pycache__/
 !zip-training.eml
 
 !list-forward.eml
+!fixtures/deep-review.eml
