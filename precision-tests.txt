@@ -1,0 +1,55 @@
+test_ambiguous_urls_are_rejected (test_mailcase.MailcaseTests.test_ambiguous_urls_are_rejected) ... ok
+test_brand_exact_boundary_and_relays_opt_in (test_mailcase.MailcaseTests.test_brand_exact_boundary_and_relays_opt_in) ... ok
+test_cli_contract (test_mailcase.MailcaseTests.test_cli_contract) ... ok
+test_duplicate_from_is_not_trusted (test_mailcase.MailcaseTests.test_duplicate_from_is_not_trusted) ... ok
+test_encrypted_zip_flag_only (test_mailcase.MailcaseTests.test_encrypted_zip_flag_only) ... ok
+test_exact_host_and_normalization (test_mailcase.MailcaseTests.test_exact_host_and_normalization) ... ok
+test_forged_auth_does_not_clear_signal (test_mailcase.MailcaseTests.test_forged_auth_does_not_clear_signal) ... ok
+test_generic_label_not_compared (test_mailcase.MailcaseTests.test_generic_label_not_compared) ... ok
+test_hashes_attachment_without_exposing_filename (test_mailcase.MailcaseTests.test_hashes_attachment_without_exposing_filename) ... ok
+test_headers_only_ignores_body_and_attachments (test_mailcase.MailcaseTests.test_headers_only_ignores_body_and_attachments) ... ok
+test_idn_and_ipv6 (test_mailcase.MailcaseTests.test_idn_and_ipv6) ... ok
+test_malformed_multipart_has_warning (test_mailcase.MailcaseTests.test_malformed_multipart_has_warning) ... ok
+test_metadata_privacy (test_mailcase.MailcaseTests.test_metadata_privacy) ... ok
+test_nested_message_and_filename_are_not_disclosed (test_mailcase.MailcaseTests.test_nested_message_and_filename_are_not_disclosed) ... ok
+test_no_network (test_mailcase.MailcaseTests.test_no_network) ... ok
+test_plain (test_mailcase.MailcaseTests.test_plain) ... ok
+test_remote_tag_and_script_ignored (test_mailcase.MailcaseTests.test_remote_tag_and_script_ignored) ... ok
+test_review_fixture (test_mailcase.MailcaseTests.test_review_fixture) ... ok
+test_size_and_link_bounds (test_mailcase.MailcaseTests.test_size_and_link_bounds) ... ok
+test_zip_metadata_no_member_open (test_mailcase.MailcaseTests.test_zip_metadata_no_member_open) ... ok
+test_attachment_prefix_mismatch (test_mailcase_evidence.EvidenceTests.test_attachment_prefix_mismatch) ... ok
+test_duplicate_identity_headers_show_uncertainty (test_mailcase_evidence.EvidenceTests.test_duplicate_identity_headers_show_uncertainty) ... ok
+test_fields_without_supported_auth_are_not_verified (test_mailcase_evidence.EvidenceTests.test_fields_without_supported_auth_are_not_verified) ... ok
+test_mailing_list_is_context_not_a_verdict (test_mailcase_evidence.EvidenceTests.test_mailing_list_is_context_not_a_verdict) ... ok
+test_parser_bounds_and_malformed_fields (test_mailcase_evidence.EvidenceTests.test_parser_bounds_and_malformed_fields) ... ok
+test_quoted_values_and_comments_not_claims_or_exported (test_mailcase_evidence.EvidenceTests.test_quoted_values_and_comments_not_claims_or_exported) ... ok
+test_bad_absolute_link_is_reported_as_uninspected (test_mailcase_precision.PrecisionTests.test_bad_absolute_link_is_reported_as_uninspected) ... ok
+test_dormant_template_and_input_outside_form_are_not_flags (test_mailcase_precision.PrecisionTests.test_dormant_template_and_input_outside_form_are_not_flags) ... ok
+test_embedded_message_not_walked (test_mailcase_precision.PrecisionTests.test_embedded_message_not_walked) ... ok
+test_empty_or_ambiguous_return_path_is_not_exported (test_mailcase_precision.PrecisionTests.test_empty_or_ambiguous_return_path_is_not_exported) ... ok
+test_encrypted_part_and_unknown_part_are_distinct_blind_spots (test_mailcase_precision.PrecisionTests.test_encrypted_part_and_unknown_part_are_distinct_blind_spots) ... ok
+test_headers_only_is_explicit_and_cannot_flag_body (test_mailcase_precision.PrecisionTests.test_headers_only_is_explicit_and_cannot_flag_body) ... ok
+test_html_parser_failure_is_reported_as_partial (test_mailcase_precision.PrecisionTests.test_html_parser_failure_is_reported_as_partial) ... ok
+test_new_fixture_links_form_and_redaction (test_mailcase_precision.PrecisionTests.test_new_fixture_links_form_and_redaction) ... ok
+test_no_false_flag_on_routine_return_path_or_local_anchor (test_mailcase_precision.PrecisionTests.test_no_false_flag_on_routine_return_path_or_local_anchor) ... ok
+test_relative_links_in_different_mime_parts_share_budget (test_mailcase_precision.PrecisionTests.test_relative_links_in_different_mime_parts_share_budget) ... ok
+test_specific_mime_mismatch_but_not_generic_type (test_mailcase_precision.PrecisionTests.test_specific_mime_mismatch_but_not_generic_type) ... ok
+test_cli_and_local_http_export_the_same_report (test_mailcase_release.ReleaseTests.test_cli_and_local_http_export_the_same_report) ... ok
+test_deep_review_button_route_and_redacted_response (test_mailcase_release.ReleaseTests.test_deep_review_button_route_and_redacted_response) ... ok
+test_live_screenshots_are_present (test_mailcase_release.ReleaseTests.test_live_screenshots_are_present) ... ok
+test_public_docs_reference_existing_files (test_mailcase_release.ReleaseTests.test_public_docs_reference_existing_files) ... ok
+test_bad_length_type_encoding_and_route (test_mailcase_web.WorkbenchTests.test_bad_length_type_encoding_and_route) ... ok
+test_bad_token_rejected (test_mailcase_web.WorkbenchTests.test_bad_token_rejected) ... ok
+test_exported_zip_fixture_is_reproducible (test_mailcase_web.WorkbenchTests.test_exported_zip_fixture_is_reproducible) ... ok
+test_host_rejected (test_mailcase_web.WorkbenchTests.test_host_rejected) ... ok
+test_list_context_and_opt_in_relay_hints (test_mailcase_web.WorkbenchTests.test_list_context_and_opt_in_relay_hints) ... ok
+test_missing_and_foreign_origin_rejected (test_mailcase_web.WorkbenchTests.test_missing_and_foreign_origin_rejected) ... ok
+test_sample_outcomes (test_mailcase_web.WorkbenchTests.test_sample_outcomes) ... ok
+test_ui_security_headers (test_mailcase_web.WorkbenchTests.test_ui_security_headers) ... ok
+test_upload_and_headers_are_not_echoed (test_mailcase_web.WorkbenchTests.test_upload_and_headers_are_not_echoed) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 1.388s
+
+OK

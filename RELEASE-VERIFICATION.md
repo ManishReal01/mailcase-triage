@@ -1,5 +1,7 @@
 # Final release and verification guide
 
+Historical release snapshot. See the [current release candidate](docs/release-rc1.md) for current behavior, screenshots and tests.
+
 Mailcase Triage is a small, single-user portfolio tool for **offline email evidence review**. It helps answer “what did we observe, what didn't we inspect, and what do we verify next?” It does not decide whether a message is safe or malicious.
 
 ## Try it in a fresh checkout

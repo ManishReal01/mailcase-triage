@@ -22,3 +22,5 @@ No real inbox, threat-intelligence database, live URL, production credential or 
 - [Python HTTP server documentation](https://docs.python.org/3/library/http.server.html) explains the development server used on loopback; the workbench is not designed for a shared or production deployment.
 
 The command-line tool also has an explicit option to print manual lookup links. No links were followed, and none of the demo data came from a lookup provider. Never commit real mail or artifacts to this public repository.
+
+- `fixtures/deep-review.eml` is a hand-authored, fictional fixture with reserved domains, an unresolved relative link, and inert form markup. The placeholder strings exercise report redaction. The email was never submitted, rendered, or sent.

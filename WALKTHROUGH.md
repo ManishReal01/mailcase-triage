@@ -1,5 +1,7 @@
 # Mailcase Triage: live analyst walkthrough
 
+Historical release snapshot. See the [current release candidate](docs/release-rc1.md) for current behavior, screenshots and tests.
+
 ## What you are running
 
 Mailcase Triage is an independent Python tool that triages exported email evidence. The same parser powers both the CLI and the browser workbench; the examples below are processed on demand, not canned results. The workbench runs on your own computer and binds only to IPv4 loopback. It is not a hosted email-uploads service.
