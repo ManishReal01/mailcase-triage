@@ -1,0 +1,13 @@
+From: Fictional notices <bulletin@notices.example.test>
+Sender: Training relay <posting@relay.example.test>
+Return-Path: <redaction-demo@bounce.example.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Subject: Synthetic offline review exercise
+
+<html><body>
+<p>All hosts and values are fictional. Do not submit anything.</p>
+<a href="//evidence.example.test/training?record=PRIVATE-FIXTURE-VALUE">https://notices.example.test</a>
+<a href="/no-verified-base">Relative reference</a>
+<form action="https://training.invalid/unopened"><input type="password" name="sample" value="PRIVATE-FORM-FIXTURE"></form>
+</body></html>
